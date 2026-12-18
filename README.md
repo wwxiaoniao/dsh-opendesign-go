@@ -10,7 +10,7 @@
 >
 > 已经提了 issue / PR 但还在等回复的朋友，抱歉久等。回复都写在各自的讨论串里了，感谢你们的厚爱。
 
-在 DSH 里使用 OpenDesign 订阅的模型（Go 为 14 个，Plus / Pro / Max 更多）：推理走 OpenAI 风格的 `chat/completions` 或 `responses`，额度、用量和多账号都在设置页里。
+在 DSH 里使用 OpenDesign 订阅的模型（Go 为 16 个，Plus / Pro / Max 更多）：推理走 OpenAI 风格的 `chat/completions` 或 `responses`，额度、用量和多账号都在设置页里。
 
 ![OpenDesign Go 设置页：启用开关、输入框额度开关与账号列表](docs/images/setup.png)
 
@@ -29,7 +29,7 @@
 
 | 功能 | 说明 |
 | --- | --- |
-| 接入 Go 套餐 | 注册一个 `dsh-opendesign-go` provider，提供 Design Plan 的 14 个模型 |
+| 接入 Go 套餐 | 注册一个 `dsh-opendesign-go` provider，提供 Design Plan 的 16 个模型 |
 | 三条接口协议 | 同一网关的 `chat/completions`、`responses` 与 Anthropic `messages` 可切换，默认第一条；Responses 只返回被改写的思考摘要 |
 | 一键更新 | 设置页直接调插件的更新通道：主路径走 npm registry，另有「从 GitHub 装」作为兜底 |
 | 用量统计 | 记录每次经本插件发出的请求，按模型汇总输入/输出/缓存 token，并按各厂商公开单价估算成本 |
@@ -57,7 +57,7 @@
 | 网关上下文 | 真实窗口 1,048,576 token，未缩容 | 二分探测：喂 1,036,038 token 返 200，1,053,038 返 400 |
 | 图片输入 | 声明 `image` 的 12 个模型全部能收图并正确识别 | 逐模型发同一张纯色 PNG，直连与经中间件两条链路各跑一遍 |
 | 三条协议 | `chat/completions`、`responses`、Anthropic `messages` 都能流式、带工具、带图；思考内容只有 Responses 是被改写的摘要 | 同一批 prompt 各跑一遍，逐事件比对形状与 `reasoning_tokens`；Anthropic 另验 `x-api-key`/`anthropic-version` 头与 `thinking` 开关 |
-| 参数表 | 14 个模型的窗口与输出上限逐条对应厂商文档；`deepseek-v4.1-flash-eco` 与 `minimax-m3.1-flash` 的输出上限无厂商文档，依据实测 | 出处逐条列在 [docs/models.md](docs/models.md) |
+| 参数表 | 16 个模型的窗口与输出上限逐条对应厂商文档；`deepseek-v4.1-flash-eco` 与 `minimax-m3.1-flash` 的输出上限无厂商文档，依据实测 | 出处逐条列在 [docs/models.md](docs/models.md) |
 | 额度口径 | credits 与美元 10,000 : 1；5 小时 50,000、7 天 150,000 | 两个窗口独立折算互证，与 `vela` 输出一致；另用 DeepSeek 调用的 credit 增量五次复核，落在 10,067–11,880 |
 | 工具侧图片 | 图片改由紧随其后的 `user` 消息承载，直连与经中间件都到达模型 | 同一条工具结果在两种链路下逐模型比对 |
 | 输入框槽位 | 三版宿主都提供 `conversation.input.right`（list 型、session 作用域） | 逐版解包 `dsh-client-ui-conversation` 的 `slots.d.ts` 核对 |
@@ -88,7 +88,7 @@ CI 有五个作业：Windows 与 Ubuntu 各跑 Node 24 和 22.19，加一个独�
 - **输出预留**（0.1.9，0.1.25 修正）。报给宿主的是**公布的窗口**，输出预留单独用 `min(输出上限, 窗口/2)` 上报，宿主自己再按 `窗口 − 预留 − 65,536` 算压缩阈值。0.1.9 当时先把窗口扣成「输入预算」再上报，宿主又扣一次预留，1M + 384K 输出的模型压到 434,464 就触发；修正后是 550,464。设置页的「可用输入」仍按 `窗口 − min(输出上限, 窗口/4)` 标注，只用于显示，不再上送。真正发出的 `max_tokens` 按本次请求的实际输入钳制，输入占满时省略该字段。图片按每张 1,024 token 计——按 base64 长度算会高估三个数量级。工具声明也计入：本机真实工具集是 326 个声明、约 163K token，占窗口 15.6%。
 - **工具侧图片**（0.1.7 → 0.1.8）。先是让 `tool` 消息也走图片解析器，之后发现 `tool` 角色承载非文本部件缺乏共识——Chat Completions 规范没有约定它，各家重建实现各行其是。现在 `tool` 消息只发文本，图片提取到紧随其后的 `user` 消息，并由一句 `(Image content from the preceding tool result.)` 标明来源。
 - **配置写入**（0.1.7）。写入前先读该 entry 当前的值，相等就直接返回；短路放在重试循环内部，每次重写前重新读，`revision` 围栏语义不变。写入失败不再死重试 12 次，只有 `SETTINGS_CONFLICT` 值得重试一次。加上 5 分钟节流，实测写入量从约 1814 + 1440 次/天降到各 288 次/天。
-- **模态来源**（0.1.6）。删掉 `catalog.ts` 里那份会分叉的模态字段，会话选择器、参数解析、请求门控统一读 `MODEL_DEFAULTS`。测试强制把 14 个模型分进「支持图片」与「仅文本」两组，并要求并集等于全集，漏写一个就失败。
+- **模态来源**（0.1.6）。删掉 `catalog.ts` 里那份会分叉的模态字段，会话选择器、参数解析、请求门控统一读 `MODEL_DEFAULTS`。测试强制把 16 个模型分进「支持图片」与「仅文本」两组，并要求并集等于全集，漏写一个就失败。
 - **帧解压**（0.1.5）。改为按帧边界切片，一片一帧，与运行时是否连帧无关。本机的 zstd 不连帧、无法复现，所以把解码器做成可注入参数，测试用一个「会连帧」的模拟解码器验证。
 
 ## 示意图
@@ -254,7 +254,7 @@ dsh plugin --profile web add dsh-opendesign-go@latest
 
 ## 模型
 
-模型列表来自网关的 `GET {baseURL}/models`，该端点按账号额度等级返回：Go 拿到 14 个 Design Plan 模型，Plus / Pro / Max 拿到各自档位的额外模型。默认参数取自各厂商文档，可在设置页逐项覆盖；插件未收录的新模型使用通用默认值并标注「参数未收录」。
+模型列表来自网关的 `GET {baseURL}/models`，该端点按账号额度等级返回：Go 拿到 16 个 Design Plan 模型，Plus / Pro / Max 拿到各自档位的额外模型。默认参数取自各厂商文档，可在设置页逐项覆盖；插件未收录的新模型使用通用默认值并标注「参数未收录」。
 
 | 模型 | ID | 上下文 | 输出上限 | 图片输入 |
 | --- | --- | --- | --- | --- |

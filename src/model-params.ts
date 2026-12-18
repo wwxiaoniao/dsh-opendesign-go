@@ -74,6 +74,35 @@ export const MODEL_DEFAULTS: Readonly<Record<string, ModelParams>> = {
   // The same pricing table's 功能 row marks 图像理解 as 不支持 for V4-Pro.
   'deepseek-v4-pro': { contextWindow: 1_000_000, maxTokens: 384_000, inputModalities: ['text'], reasoningEfforts: ['none','minimal','low','medium','high','xhigh','ultra','max'] },
   'deepseek-v4.1-flash': { contextWindow: 1_000_000, maxTokens: 384_000, inputModalities: ['text', 'image'], reasoningEfforts: ['none','minimal','low','medium','high','xhigh','ultra','max'] },
+  // The 1214 checkpoint of the model above. api-docs.deepseek.com publishes the
+  // same pair for it — 1M context, 384K max output — and DeepSeek's own release
+  // notes say the calling convention and pricing are unchanged, which the public
+  // price list confirms to the digit (0.3 / 1.2 / 0.006, `price-90`).
+  //
+  // Probing the gateway rather than trusting its metadata matters here more than
+  // usual: for this id it advertises `context_length: 1048000` and
+  // `max_completion_tokens: 32000`, and both are wrong in the same way they were
+  // wrong for `-eco` — `max_tokens: 384000` is accepted, so 32000 is the
+  // broadcast budget again, not an enforced ceiling. The context window is
+  // declared as 1,000,000 rather than the advertised 1,048,000 because that is
+  // the figure DeepSeek documents and the one the sibling ids use; nothing
+  // observed distinguishes them, and a single family should not disagree with
+  // itself about its own window.
+  //
+  // The effort list stops at `max` for the same measured reason as `-eco`:
+  // `ultra` fails deterministically with `[code=upstream_error]` in under a
+  // second, five rounds out of five, while `deepseek-v4.1-flash` accepts the same
+  // value five times out of five. So the two 1214 ids and `-eco` share one
+  // effort list, and it is `deepseek-v4.1-flash` that is the outlier. Measuring
+  // `reasoning_tokens` across three rounds per level reproduces the documented
+  // three-way collapse: `minimal`/`low` sit together near 300–500,
+  // `medium`/`high`/`xhigh` climb through the same band, and `max` reaches
+  // highest (2321 observed).
+  //
+  // Vision is confirmed behaviourally, not read off metadata: a purple/yellow
+  // split image answers "Purple and yellow". The gateway's own
+  // `input_modalities: ["text", "image"]` happens to agree here.
+  'deepseek-v4.1-flash-1214': { contextWindow: 1_000_000, maxTokens: 384_000, inputModalities: ['text', 'image'], reasoningEfforts: ['none','minimal','low','medium','high','xhigh','max'] },
   // The slow tier of the model above, so everything it inherits comes from the
   // same vendor table. DeepSeek documents neither the id nor its limits: the
   // name and the tier itself are OpenDesign's (https://open-design.ai/pricing/
@@ -87,6 +116,27 @@ export const MODEL_DEFAULTS: Readonly<Record<string, ModelParams>> = {
   // yellow"), making the gateway's `input_modalities: ["text"]` for this id
   // wrong in the same way its output_budget was.
   'deepseek-v4.1-flash-eco': { contextWindow: 1_000_000, maxTokens: 384_000, inputModalities: ['text', 'image'], reasoningEfforts: ['none','minimal','low','medium','high','xhigh','max'] },
+  // The 1214 checkpoint of `-eco`. The identifier is OpenDesign's, not DeepSeek's,
+  // so no vendor page documents it; what is known is measured. The gateway
+  // advertises 128K output for this one (unlike the 32K it claims for
+  // `-1214`), and `max_tokens: 384000` is accepted anyway — so both ids inherit
+  // the same 384K cap their non-1214 siblings carry, which is what the DeepSeek
+  // model behind the `-eco` tier publishes regardless of the label.
+  //
+  // `ultra` is rejected five times out of five with the same `[code=upstream_error]`
+  // as the other two 1214/eco ids, so the list stops at `max`.
+  //
+  // Vision is real here despite the gateway declaring `input_modalities: ["text"]`
+  // alone, which is the same wrong claim it makes for `-eco`: a purple/yellow
+  // split image answers "Purple and yellow", reasoning trace included. That is
+  // the third example of this gateway under-describing a model's modalities, so
+  // the metadata is treated as a hint and the probe as the evidence.
+  //
+  // A probe detail worth recording: give this id a tight `max_tokens` and the
+  // whole budget can go to reasoning, leaving `content` empty while
+  // `finish_reason` still says `stop`. Anything that reads `content` must not
+  // treat that as a vision failure.
+  'deepseek-v4.1-flash-eco-1214': { contextWindow: 1_000_000, maxTokens: 384_000, inputModalities: ['text', 'image'], reasoningEfforts: ['none','minimal','low','medium','high','xhigh','max'] },
   // docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash and its English mirror
   // docs.z.ai/guides/vlm/glm-5.3-flash both state 1M context, 128K max output.
   'glm-5.3-flash': { contextWindow: 1_000_000, maxTokens: 128_000, inputModalities: ['text', 'image'], reasoningEfforts: ['low','high','max'] },

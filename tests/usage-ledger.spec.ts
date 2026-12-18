@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { costOf, summarize } from '../src/usage-ledger.ts'
 import type { LedgerEntry } from '../src/usage-ledger.ts'
 import { BASE_PRICES, priceOf } from '../src/pricing.ts'
+import { GO_DESIGN_PLAN_MODELS } from '../src/catalog.ts'
 
 const NOW = Date.parse('2026-10-19T12:00:00.000Z')
 const DAY = 24 * 60 * 60 * 1000
@@ -23,15 +24,31 @@ function entry(overrides: Partial<LedgerEntry> = {}): LedgerEntry {
 
 describe('price list', () => {
   it('carries the models the gateway actually serves', () => {
-    expect(BASE_PRICES.length).toBe(41)
+    // Every model the catalog advertises needs a row, or its usage is counted in
+    // tokens and left out of the cost total — a silent under-report. Asserted as
+    // coverage rather than as a row count, which only restated today's number.
+    const unpriced = GO_DESIGN_PLAN_MODELS
+      .map((model) => model.id)
+      .filter((id) => priceOf(id) === undefined)
+    expect(unpriced).toEqual([])
+
     const flash = priceOf('deepseek-v4.1-flash')
     expect(flash?.input).toBe(0.3)
     expect(flash?.output).toBe(1.2)
+    // The 1214 checkpoint is priced as the model it re-points, not as a premium:
+    // the public endpoint publishes the same triple and DeepSeek said pricing
+    // was unchanged.
+    const flash1214 = priceOf('deepseek-v4.1-flash-1214')
+    expect(flash1214).toEqual({ model: 'deepseek-v4.1-flash-1214', input: 0.3, output: 1.2, cacheRead: 0.006 })
     // The slow tier is priced as the model it mirrors, not as a discount.
     const eco = priceOf('deepseek-v4.1-flash-eco')
     expect(eco?.input).toBe(flash?.input)
     expect(eco?.output).toBe(flash?.output)
     expect(eco?.cacheRead).toBe(flash?.cacheRead)
+    const eco1214 = priceOf('deepseek-v4.1-flash-eco-1214')
+    expect(eco1214?.input).toBe(flash?.input)
+    expect(eco1214?.output).toBe(flash?.output)
+    expect(eco1214?.cacheRead).toBe(flash?.cacheRead)
     // The rows added with the 2026-11-07 refresh, pinned so a bad copy fails
     // here instead of quietly mispricing a month of usage.
     expect(priceOf('minimax-m3.1-flash')).toEqual({

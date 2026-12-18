@@ -7,6 +7,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { ModelsCard } from '../src/client/ModelsCard.tsx'
+import { GO_DESIGN_PLAN_MODELS } from '../src/catalog.ts'
 import type { OpenDesignConfig } from '../src/config-contract.ts'
 import type { ConfigForm } from '../src/client/form.ts'
 
@@ -77,7 +78,10 @@ describe('ModelsCard catalog', () => {
   it('falls back to the bundled list when no snapshot was ever written', () => {
     const html = render({})
     expect(html).toContain('DeepSeek V4.1 Flash')
-    expect(html).toContain('14 个')
+    // Derived from the list rather than hardcoded: the count is a consequence of
+    // the catalog, and a literal here breaks on every catalog addition without
+    // testing anything the row rendering does not already cover.
+    expect(html).toContain(`${GO_DESIGN_PLAN_MODELS.length} 个`)
     expect(html).not.toContain('参数未收录')
   })
 

@@ -2,6 +2,47 @@
 
 版本号与 GitHub 的 `vX.Y.Z` 标签一一对应。安装方式见 [README](README.md)。
 
+## 0.1.26
+
+跟随 DeepSeek 2026-12-14 发布的 V4.1-Flash-1214 快照，把网关已经在提供、但插件目录里没有的两个模型补进来。
+
+### 现象
+
+网关的 `GET /models` 已经返回 19 个 id，其中 `deepseek-v4.1-flash-1214` 与 `deepseek-v4.1-flash-eco-1214` 是插件 `GO_DESIGN_PLAN_MODELS` 里没有的。两者都落在 `GENERIC_DEFAULTS` 上，于是设置页给它们的窗口与输出上限标「参数未收录」，会话选择器的显示名靠 id 推导。
+
+### 改法
+
+1. `src/catalog.ts`：把两个 id 按显示顺序加进内置目录，显示名 `DeepSeek V4.1 Flash 1214` / `DeepSeek V4.1 Flash Eco 1214`（与 `displayNameOf` 的推导结果一致，显式写出是为了不受推导规则改动影响）。
+2. `src/model-params.ts`：两个 id 各补一行 `MODEL_DEFAULTS`，1M 上下文 / 384K 输出 / 支持图片。
+3. `src/pricing.ts`：两个 id 各补一行价目，与各自非 1214 版本逐项相同（输入 0.3 / 输出 1.2 / 缓存读 0.006）。
+
+### 参数是测出来的，不是抄元数据的
+
+网关对这两个 id 的 `metadata` 都不可信，这是本次最花时间的地方：
+
+- `deepseek-v4.1-flash-1214` 报 `context_length: 1048000`、`max_completion_tokens: 32000`。实测 `max_tokens: 384000` 返 200，所以 32000 又是那个广播预算，不是硬限制——与 0.1.x 里 `-eco` 踩过的坑同型。
+- `deepseek-v4.1-flash-eco-1214` 报 `input_modalities: ["text"]`。紫/黄分割图实测答出 "Purple and yellow"，与 `-eco` 完全相同的错误声明。这是第三个「网关少报模态」的 id。
+- 两个 id 的 `ultra` 档都是 **5/5 轮 400 `[code=upstream_error]`**；作为对照，`deepseek-v4.1-flash` 同一个值 5/5 轮全 200。所以两个新 id 的档位表停在 `max`，`deepseek-v4.1-flash` 才是例外。
+
+参数取值有厂商出处的部分：DeepSeek 的[模型与价格页](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)记 V4.1-Flash-1214 为 1M 上下文 / 384K 输出，并注明调用方式与价格均不变；公开价目表给它的 `price-90` 倍率与 `deepseek-v4.1-flash` 的 `price-4` 同为 0.2。
+
+### 测试
+
+把三处「数字即断言」改成「性质即断言」，它们本来就是为性质存在的：
+
+| 位置 | 原来 | 现在 |
+| --- | --- | --- |
+| `tests/model-params.spec.ts` | `MODEL_DEFAULTS` 有 14 个键 | 目录里每个 id 都有默认参数（`missing` 为空） |
+| `tests/models-card.spec.ts` | 页面含 `14 个` | 页面含 `${GO_DESIGN_PLAN_MODELS.length} 个` |
+| `tests/section-render.spec.ts` | `声明模型 14 个` | 同上，按目录长度拼 |
+| `tests/usage-ledger.spec.ts` | `BASE_PRICES.length` 为 41 | 目录里每个 id 都有价目（`unpriced` 为空） |
+
+新增 3 个用例：1214 两个 id 的窗口/输出上限取自厂商而非网关、档位表停在 `max`、两个 id 都声明图片输入。`npx vitest run` 全绿：48 文件 / **532 用例**。
+
+### 验证
+
+`npm run compile`、`npm run typecheck`、`npx tsc -p tsconfig.client.json --noEmit`、`npx vitest run`（532 项）、`npm run check:dist`、`npm run verify:load` 全绿。
+
 ## 0.1.25
 
 最后一个版本。让插件在 DSH 0.3.0 上重新加载起来：`@deepseek-ai/dsh-llm` 在 0.3.0 移除了 `assertUsableApiKey`（[PR #11](https://github.com/EliteOtaku/dsh-opendesign-go/pull/11)，作者 StillMi）。

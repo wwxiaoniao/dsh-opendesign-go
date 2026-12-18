@@ -12,6 +12,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { OpenDesignSection } from '../src/client/Section.tsx'
+import { GO_DESIGN_PLAN_MODELS } from '../src/catalog.ts'
 import type { OpenDesignConfig } from '../src/config-contract.ts'
 import { PLUGIN_VERSION } from '../src/config-contract.ts'
 import type { ConfigForm } from '../src/client/form.ts'
@@ -231,7 +232,7 @@ describe('settings section', () => {
         asOf: '2026-10-20T15:40:17.194Z',
       }),
     } as unknown as OpenDesignConfig)
-    expect(stale).toContain('声明模型 14 个')
+    expect(stale).toContain(`声明模型 ${GO_DESIGN_PLAN_MODELS.length} 个`)
     expect(stale).toContain('宿主缓存的是 12 个')
 
     // With no report at all there is nothing stale to mention.

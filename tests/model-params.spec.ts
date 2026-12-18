@@ -13,12 +13,18 @@ import {
   parseEnabledModels,
   parseModelParams,
 } from '../src/model-params.ts'
+import { GO_DESIGN_PLAN_MODELS } from '../src/catalog.ts'
 
 describe('gateway model defaults', () => {
   it('covers every model the Go plan grants', () => {
     // A model without defaults loses its context display and output cap, which
-    // silently truncates conversations instead of failing visibly.
-    expect(Object.keys(MODEL_DEFAULTS)).toHaveLength(14)
+    // silently truncates conversations instead of failing visibly. Asserted as
+    // set coverage rather than as a count: a number only restates what the two
+    // tables happen to hold today, and it fails for an added model without
+    // saying anything about the gap this test exists to catch.
+    const granted = GO_DESIGN_PLAN_MODELS.map((model) => model.id)
+    const missing = granted.filter((id) => MODEL_DEFAULTS[id] === undefined)
+    expect(missing).toEqual([])
   })
 
   it('uses the vendor-published DeepSeek limits, not the gateway metadata', () => {
@@ -39,6 +45,40 @@ describe('gateway model defaults', () => {
     // The docs state both ids now route to DeepSeek-V4.1-Flash-1017.
     expect(MODEL_DEFAULTS['deepseek-v4-flash']?.maxTokens).toBe(384_000)
     expect(MODEL_DEFAULTS['deepseek-v4-flash-vision-exp']?.maxTokens).toBe(384_000)
+  })
+
+  it('takes the 1214 checkpoint limits from the vendor, not the gateway', () => {
+    // api-docs.deepseek.com publishes 1M context / 384K output for
+    // DeepSeek-V4.1-Flash-1214 and says the calling convention did not change.
+    // The gateway instead advertises context_length 1048000 and
+    // max_completion_tokens 32000 for this id — the same broadcast metadata that
+    // was wrong for -eco, disproved by sending max_tokens: 384000 (HTTP 200).
+    expect(MODEL_DEFAULTS['deepseek-v4.1-flash-1214']?.contextWindow).toBe(1_000_000)
+    expect(MODEL_DEFAULTS['deepseek-v4.1-flash-1214']?.maxTokens).toBe(384_000)
+    expect(MODEL_DEFAULTS['deepseek-v4.1-flash-eco-1214']?.contextWindow).toBe(1_000_000)
+    expect(MODEL_DEFAULTS['deepseek-v4.1-flash-eco-1214']?.maxTokens).toBe(384_000)
+  })
+
+  it('stops the 1214 ids at max because ultra is refused', () => {
+    // Measured five rounds per id: `ultra` answers 400
+    // `[code=upstream_error]` every time on both 1214 ids and on `-eco`, while
+    // `deepseek-v4.1-flash` accepts it five times out of five. Offering `ultra`
+    // here would make the selector produce a request that always fails.
+    for (const id of ['deepseek-v4.1-flash-1214', 'deepseek-v4.1-flash-eco', 'deepseek-v4.1-flash-eco-1214']) {
+      expect(MODEL_DEFAULTS[id]?.reasoningEfforts).not.toContain('ultra')
+      expect(MODEL_DEFAULTS[id]?.reasoningEfforts).toContain('max')
+    }
+    // The sibling that does accept it keeps the full range.
+    expect(MODEL_DEFAULTS['deepseek-v4.1-flash']?.reasoningEfforts).toContain('ultra')
+  })
+
+  it('declares image input on both 1214 ids, which the gateway under-reports', () => {
+    // Verified with a purple/yellow split image: `-1214` answers "Purple and
+    // yellow", and `-eco-1214` answers the same despite advertising
+    // input_modalities ["text"]. Declaring only what the gateway says would hide
+    // a capability the account is paying for.
+    expect(MODEL_DEFAULTS['deepseek-v4.1-flash-1214']?.inputModalities).toContain('image')
+    expect(MODEL_DEFAULTS['deepseek-v4.1-flash-eco-1214']?.inputModalities).toContain('image')
   })
 
   it('matches the published output limit for each vendor', () => {
@@ -77,6 +117,14 @@ describe('gateway model defaults', () => {
       // and the gateway's own `input_modalities: ["text"]` is wrong for it.
       'deepseek-v4.1-flash',
       'deepseek-v4.1-flash-eco',
+      // 'deepseek-v4.1-flash-1214' is the same model at a newer checkpoint;
+      // DeepSeek's release notes say the calling convention is unchanged, and a
+      // purple/yellow split answered "Purple and yellow" against this exact id.
+      'deepseek-v4.1-flash-1214',
+      // 'deepseek-v4.1-flash-eco-1214' advertises input_modalities ["text"] and
+      // still reads images — same split image, same answer — which makes this
+      // the third id where the gateway's modality claim is simply wrong.
+      'deepseek-v4.1-flash-eco-1214',
       // Both retired ids are served by DeepSeek-V4.1-Flash-1017, so they inherit
       // its image support. One was previously declared text-only, which
       // described the same backend two different ways.

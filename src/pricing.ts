@@ -35,9 +35,19 @@ export const BASE_PRICES: readonly ModelPrice[] = [
   { model: 'claude-sonnet-5', input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
   { model: 'claude-sonnet-5.5', input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 },
   { model: 'deepseek-v4.1-flash', input: 0.3, output: 1.2, cacheRead: 0.006 },
+  // The 1214 checkpoint is priced identically — the public endpoint carries the
+  // same 0.3 / 1.2 / 0.006 triple, and its own `price-90` wallet rate matches
+  // `deepseek-v4.1-flash`'s `price-4` at multiplier 0.2. DeepSeek's release notes
+  // say pricing did not change, so this row should not be treated as an estimate.
+  { model: 'deepseek-v4.1-flash-1214', input: 0.3, output: 1.2, cacheRead: 0.006 },
   // The slow tier is priced identically to the model it mirrors; the endpoint
   // publishes the same input/output/cacheRead triple for both.
   { model: 'deepseek-v4.1-flash-eco', input: 0.3, output: 1.2, cacheRead: 0.006 },
+  // Same triple again, but its wallet multiplier is 1.0 against the others' 0.2.
+  // The multiplier scales what a subscription credit covers, not what the
+  // request bills per token, so the per-token row is the same and reports that
+  // involve this id stay comparable with its siblings.
+  { model: 'deepseek-v4.1-flash-eco-1214', input: 0.3, output: 1.2, cacheRead: 0.006 },
   { model: 'deepseek-v4-flash', input: 0.44, output: 1.32, cacheRead: 0.014 },
   { model: 'deepseek-v4-flash-vision-exp', input: 0.44, output: 1.32, cacheRead: 0.014 },
   { model: 'deepseek-v4-pro', input: 1.32, output: 3.96, cacheRead: 0.044 },

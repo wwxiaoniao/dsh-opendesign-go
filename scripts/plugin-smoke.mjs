@@ -25,10 +25,18 @@ function assert(condition, message) {
 assert(plugin.name === 'llm-opendesign-go', `unexpected module name: ${String(plugin.name)}`)
 assert(typeof plugin.apply === 'function', 'apply is not exported as a function')
 assert(Array.isArray(plugin.GO_DESIGN_PLAN_MODELS), 'the Go model seed is not exported')
-assert(plugin.GO_DESIGN_PLAN_MODELS.length === 14, `expected 14 Design Plan models, saw ${plugin.GO_DESIGN_PLAN_MODELS.length}`)
+// Non-empty, not a fixed count: what this check exists to prove is that the
+// build actually carried the seed through, and the id assertions below pin the
+// content. A literal count only had to be edited every time a model was added,
+// and it never caught a seed that was present but wrong.
+assert(plugin.GO_DESIGN_PLAN_MODELS.length > 0, 'the Go model seed is empty in the built bundle')
 assert(
   plugin.GO_DESIGN_PLAN_MODELS.some((model) => model.id === 'deepseek-v4.1-flash-eco'),
   'the slow-tier DeepSeek id is missing from the built seed',
+)
+assert(
+  plugin.GO_DESIGN_PLAN_MODELS.some((model) => model.id === 'deepseek-v4.1-flash-1214'),
+  'the 1214 DeepSeek checkpoint is missing from the built seed',
 )
 assert(
   plugin.GO_DESIGN_PLAN_MODELS.some((model) => model.id === 'minimax-m3.1-flash'),
