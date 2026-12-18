@@ -15,6 +15,16 @@
  */
 /** Package name, as the registry, GitHub and the profile all spell it. */
 export declare const PACKAGE_NAME = "dsh-opendesign-go";
+/**
+ * GitHub account that publishes this fork's repository and release tags.
+ *
+ * Upstream (`EliteOtaku`) stopped maintaining the plugin after 0.1.25, so the
+ * tag check and the "install from GitHub" route must read this fork's
+ * repository rather than the dormant one.
+ */
+export declare const REPO_OWNER = "wwxiaoniao";
+/** Project page, linked from the settings footer and used in install specs. */
+export declare const REPO_URL = "https://github.com/wwxiaoniao/dsh-opendesign-go";
 /** Registry document this plugin reads its own latest version from. */
 export declare const REGISTRY_LATEST_URL = "https://registry.npmjs.org/dsh-opendesign-go/latest";
 /**
@@ -24,7 +34,7 @@ export declare const REGISTRY_LATEST_URL = "https://registry.npmjs.org/dsh-opend
  * release and no GitHub Release, so the releases endpoint answers 404 while the
  * tags endpoint carries the whole history.
  */
-export declare const GITHUB_TAGS_URL = "https://api.github.com/repos/EliteOtaku/dsh-opendesign-go/tags?per_page=30";
+export declare const GITHUB_TAGS_URL = "https://api.github.com/repos/wwxiaoniao/dsh-opendesign-go/tags?per_page=30";
 /** One release found on the registry. */
 export interface LatestRelease {
     /** Version string as published. */

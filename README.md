@@ -1,22 +1,20 @@
 # OpenDesign Go for DSH
 
-> **维护状态：已停止维护（2026-12-12）。**
+> **维护状态：社区维护分支。**
 >
-> 我最近比较忙，没有精力继续维护和开发这个插件。之后的宿主版本适配、缺陷修复和新功能都不会再跟进，`0.1.25` 是最后一个版本。
+> 本仓库 [wwxiaoniao/dsh-opendesign-go](https://github.com/wwxiaoniao/dsh-opendesign-go) 是原作者 [EliteOtaku/dsh-opendesign-go](https://github.com/EliteOtaku/dsh-opendesign-go) 的 fork。上游在 2026-12-12 宣布停止维护，`0.1.25` 是它最后一个版本；本分支接着维护，已发布的版本见[更新记录](CHANGELOG.md)。
 >
-> 它现在还能装、还能用，只是不会再变了。如果你还需要它，请直接 fork 一份自己维护：MIT 许可，改什么、发不发版都不用问我。
+> 本分支当前版本 **0.1.27**：在 `0.1.25` 基础上补了 V4.1-Flash 的 1214 快照两个模型（0.1.26），并把版本检查、GitHub 安装与设置页链接都指向本仓库（0.1.27）。0.1.25 是上游的收尾发版：把 `@deepseek-ai/dsh-llm` 在 `0.2.3-alpha.2` 起移除的 `assertUsableApiKey` 收回插件自己（[上游 PR #11](https://github.com/EliteOtaku/dsh-opendesign-go/pull/11)，作者 StillMi），于是 DSH `0.2.3-alpha.2` 与 `0.3.x` 上也能加载了。
 >
-> `0.1.25` 是一次收尾发版：把 `@deepseek-ai/dsh-llm` 在 `0.2.3-alpha.2` 起移除的 `assertUsableApiKey` 收回插件自己（[PR #11](https://github.com/EliteOtaku/dsh-opendesign-go/pull/11)，作者 StillMi），于是 DSH `0.2.3-alpha.2` 与 `0.3.x` 上也能加载了。
->
-> 已经提了 issue / PR 但还在等回复的朋友，抱歉久等。回复都写在各自的讨论串里了，感谢你们的厚爱。
+> 原作者的 issue / PR 讨论都留在上游仓库里，感谢他们的厚爱。本分支的问题请提到[本仓库的 issue](https://github.com/wwxiaoniao/dsh-opendesign-go/issues)。
 
 在 DSH 里使用 OpenDesign 订阅的模型（Go 为 16 个，Plus / Pro / Max 更多）：推理走 OpenAI 风格的 `chat/completions` 或 `responses`，额度、用量和多账号都在设置页里。
 
 ![OpenDesign Go 设置页：启用开关、输入框额度开关与账号列表](docs/images/setup.png)
 
-## 关于作者
+## 关于原作者
 
-交易员，业余写工具。这个插件起源于我自己拿 DeepSeek 做量化策略研究和复盘时的需要。
+交易员，业余写工具。这个插件起源于原作者拿 DeepSeek 做量化策略研究和复盘时的需要。以下信息属于原作者 EliteOtaku，本分支只作署名保留。
 
 | 平台 | 地址 |
 | --- | --- |
@@ -133,7 +131,7 @@ npm install -g dsh-opendesign-go@latest
 
 ### 为什么推荐 npm 而不是 GitHub
 
-npm 包把构建产物和依赖版本一起锁定。GitHub 方式也能用（填 `github:EliteOtaku/dsh-opendesign-go`），但有两个代价：
+npm 包把构建产物和依赖版本一起锁定。GitHub 方式也能用（填 `github:wwxiaoniao/dsh-opendesign-go`，或带版本标签 `github:wwxiaoniao/dsh-opendesign-go#v0.1.27`），但有两个代价：
 
 - **依赖会更慢、更易受上游变动影响**：GitHub 安装走 git 解析，拿到的是默认分支 HEAD，不是某个固定版本。
 - **npm v12 起 git 依赖默认不再解析**。自 npm 12 起 `--allow-git` 默认为 `none`，除非显式允许，`github:` 形式的依赖会被跳过。npm 包不涉及这条限制。
@@ -235,7 +233,7 @@ Responses 那边有四处字段名不同，插件各自做了投影，不需要�
 设置页在发现新版本时会显示一张更新卡片，两个按钮：
 
 - **一键更新**（主路径）：走 npm registry，与桌面端插件管理界面同一条 Host 通道（`remote.pluginManager.updateBundle`）。它会先做版本检查，失败时由 Host 自己把旧版装回来。
-- **从 GitHub 装**（兜底）：从仓库标签安装（`github:EliteOtaku/dsh-opendesign-go#vX.Y.Z`）。Host 不允许安装一个 profile 里已有的包名，所以这条路会**先卸载再安装**；本插件在安装失败时会把原版本装回去，并把结果如实写在卡片上。
+- **从 GitHub 装**（兜底）：从本分支仓库的标签安装（`github:wwxiaoniao/dsh-opendesign-go#vX.Y.Z`）。Host 不允许安装一个 profile 里已有的包名，所以这条路会**先卸载再安装**；本插件在安装失败时会把原版本装回去，并把结果如实写在卡片上。
 
 两个按钮各自只在对应来源有更新时出现：npm 的发布与仓库的标签可能不同步（先打标签后发布是常态），少一个来源就少一个按钮，而不是给一个无版本可装的按钮。
 
@@ -259,7 +257,9 @@ dsh plugin --profile web add dsh-opendesign-go@latest
 | 模型 | ID | 上下文 | 输出上限 | 图片输入 |
 | --- | --- | --- | --- | --- |
 | DeepSeek V4.1 Flash | `deepseek-v4.1-flash` | 1,000,000 | 384,000 | 支持 |
+| DeepSeek V4.1 Flash 1214 | `deepseek-v4.1-flash-1214` | 1,000,000 | 384,000 | 支持 |
 | DeepSeek V4.1 Flash Eco | `deepseek-v4.1-flash-eco` | 1,000,000 | 384,000 | 支持 |
+| DeepSeek V4.1 Flash Eco 1214 | `deepseek-v4.1-flash-eco-1214` | 1,000,000 | 384,000 | 支持 |
 | DeepSeek V4 Flash | `deepseek-v4-flash` | 1,000,000 | 384,000 | 支持 |
 | DeepSeek V4 Flash Vision Exp | `deepseek-v4-flash-vision-exp` | 1,000,000 | 384,000 | 支持 |
 | DeepSeek V4 Pro | `deepseek-v4-pro` | 1,000,000 | 384,000 | — |
@@ -277,6 +277,7 @@ dsh plugin --profile web add dsh-opendesign-go@latest
 
 - `deepseek-v4-flash` 与 `deepseek-v4-flash-vision-exp` 是已退役的 ID，官方文档说明两者都由 DeepSeek-V4.1-Flash 承接，因此参数与图片能力都沿用 V4.1-Flash。`deepseek-v4-pro` 是另一个模型，官方价格表对它的「图像理解」标的是不支持。
 - `deepseek-v4.1-flash-eco` 是 OpenDesign 侧的**慢速档**，同一个模型的低速线路，DeepSeek 厂商文档里没有这个 ID。参数沿用 V4.1-Flash（窗口与输出上限均为实测确认），思考等级**少一档 `ultra`**：它保留 `max` 却拒绝 `ultra`，五轮实测每次都返回 400。它按同一个价格计费（输入 0.3 / 输出 1.2 / 缓存读 0.006 USD per 1M token），但在订阅额度里按 0.27× 扣减，而 V4.1-Flash 是 0.5×——「便宜」体现在额度倍率上，不在单价上。官方建议用于批处理。
+- `deepseek-v4.1-flash-1214` 与 `deepseek-v4.1-flash-eco-1214` 是 DeepSeek 2026-12-14 发布的 V4.1-Flash-1214 快照，0.1.26 补入。参数与各自非 1214 版本相同（1M 上下文 / 384K 输出 / 支持图片），价目逐项相同；网关对两者的元数据不可信（`context_length` 与 `max_completion_tokens` 被低报，`-eco-1214` 少报 `image` 模态），实测 `max_tokens: 384000` 返 200、双色图识别正确。两者都不接受 `ultra`（各 5/5 轮返回 400），可选档位是 `none` 到 `max`。详见 [docs/models.md](docs/models.md)。
 - `minimax-m3.1-flash` 的思考等级集合**两端都被砍掉**：它不接受 `none`（厂商文档说这个 ID「requires adaptive thinking」，实测三发三中 400），也不接受 `ultra`，可选的是 `minimal` 到 `max`。它的 524,288 输出上限没有厂商数字，由实测定界——524,288 返 200，524,289 被拒。网关另外声明了 `video` 输入，但宿主的模态类型只支持 `text` 与 `image`，这一项在插件里没有对应位置。
 - 覆盖值的允许范围：上下文窗口 1,000–10,000,000，输出上限 1–1,000,000。越界会被拒绝并提示，不会静默截断。
 - 请求没有显式给出 `maxTokens` 时，插件用上表的输出上限作为 `max_tokens`，**再按本次请求的实际输入钳制**——网关要求 `输入 + max_tokens ≤ 窗口`，不钳制就会在长对话里被拒。
@@ -312,6 +313,6 @@ Go 档月费 $10。官方[额度页](https://open-design.ai/model-credits/)给�
 
 ## License
 
-MIT，见 [LICENSE](LICENSE)。Copyright (c) 2026 EliteOtaku。
+MIT，见 [LICENSE](LICENSE)。Copyright (c) 2026 EliteOtaku（原作者）；本 fork 由 wwxiaoniao 维护。
 
 [![](https://img.shields.io/badge/powered_by-dsh-4D6BFE?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/deepseek-ai/deepseek-harness)

@@ -2,6 +2,33 @@
 
 版本号与 GitHub 的 `vX.Y.Z` 标签一一对应。安装方式见 [README](README.md)。
 
+## 0.1.27
+
+把插件指向自己的维护分支 `wwxiaoniao/dsh-opendesign-go`，不再指向上游 `EliteOtaku/dsh-opendesign-go`。
+
+### 现象
+
+上游在 0.1.25 之后停更。此前只改了仓库和包描述，插件运行时仍有三处写着上游地址：
+
+- 版本检查的 GitHub 标签地址是 `api.github.com/repos/EliteOtaku/dsh-opendesign-go/tags`，本分支打出的 `v0.1.26`、`v0.1.27` 它看不到，更新卡片里「GitHub 有新版本」永远不会亮；
+- 设置页「从 GitHub 装」的安装串是 `github:EliteOtaku/dsh-opendesign-go#vX.Y.Z`，点了会从停更的上游装回旧版；
+- 设置页底部的「GitHub 仓库 / 文档 / 反馈问题」三个链接指向上游仓库。
+
+### 改法
+
+1. `src/update-check.ts`：新增 `REPO_OWNER = 'wwxiaoniao'` 与 `REPO_URL`，`GITHUB_TAGS_URL` 用 `REPO_OWNER` 拼出。
+2. `src/client/update-controller.ts`：`installFromGithub` 的安装串改为 `github:${REPO_OWNER}/${PACKAGE_NAME}#v${version}`。
+3. `src/client/Section.tsx`：页脚三个链接改用 `REPO_URL`（及 `#readme`、`/issues`）。
+4. `package.json`：`repository` / `homepage` / `bugs` 指向 `wwxiaoniao/dsh-opendesign-go`，描述去掉「Unmaintained」。
+5. `README.md`：维护状态、安装方式、模型表（补上 0.1.26 漏记的两个 1214 模型）、更新说明与署名随之更新。
+
+### 测试
+
+- `tests/update-check.spec.ts`：断言 `REPO_OWNER`、`REPO_URL` 与 `GITHUB_TAGS_URL` 指向本分支，且不含 `EliteOtaku`。
+- `tests/update-controller.spec.ts`：「从 GitHub 装」传给 `installBundle` 的安装串是 `github:wwxiaoniao/dsh-opendesign-go#v0.1.21`。
+- `tests/section-render.spec.ts`：页脚渲染出指向本分支的三个链接，且页面不含上游仓库地址。
+
+## 0.1.26
 ## 0.1.26
 
 跟随 DeepSeek 2026-12-14 发布的 V4.1-Flash-1214 快照，把网关已经在提供、但插件目录里没有的两个模型补进来。

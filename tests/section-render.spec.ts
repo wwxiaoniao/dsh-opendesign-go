@@ -195,6 +195,14 @@ describe('settings section', () => {
     expect(html).not.toContain('从 GitHub 装')
   })
 
+  it('links the footer at the maintained fork instead of the dormant upstream', () => {
+    const html = render(BASE)
+    expect(html).toContain('href="https://github.com/wwxiaoniao/dsh-opendesign-go"')
+    expect(html).toContain('href="https://github.com/wwxiaoniao/dsh-opendesign-go#readme"')
+    expect(html).toContain('href="https://github.com/wwxiaoniao/dsh-opendesign-go/issues"')
+    expect(html).not.toContain('EliteOtaku')
+  })
+
   it('offers only the route that actually has a newer version', () => {
     // The registry answered without an update, the tag did: a GitHub button and
     // no npm button, because there is nothing for npm to install.

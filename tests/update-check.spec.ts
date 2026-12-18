@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  GITHUB_TAGS_URL,
+  REPO_OWNER,
+  REPO_URL,
   compareVersions,
   fetchLatestRelease,
   fetchLatestTag,
@@ -9,6 +12,15 @@ import {
   snapshotOf,
   versionStateOf,
 } from '../src/update-check.ts'
+
+describe('repository identity', () => {
+  it('points update checks and project links at the maintained fork, not the dormant upstream', () => {
+    expect(REPO_OWNER).toBe('wwxiaoniao')
+    expect(REPO_URL).toBe('https://github.com/wwxiaoniao/dsh-opendesign-go')
+    expect(GITHUB_TAGS_URL).toBe('https://api.github.com/repos/wwxiaoniao/dsh-opendesign-go/tags?per_page=30')
+    expect(GITHUB_TAGS_URL).not.toContain('EliteOtaku')
+  })
+})
 
 /** Minimal fetch double returning one canned response. */
 function respondWith(body: unknown, ok = true): typeof fetch {

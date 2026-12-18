@@ -239,6 +239,7 @@ describe('update channel wire contract', () => {
       ['removeBundle', 1],
       ['installBundle', 2],
     ])
+    expect(calls[1]?.args[0]).toBe('github:wwxiaoniao/dsh-opendesign-go#v0.1.21')
     expect(outcome.ok).toBe(true)
   })
 

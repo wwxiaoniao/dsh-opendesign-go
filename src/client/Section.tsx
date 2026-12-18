@@ -25,7 +25,7 @@ import { GO_DESIGN_PLAN_MODELS } from '../catalog.ts'
 import { QuotaCard } from './QuotaCard.tsx'
 import { BillingCard } from './BillingCard.tsx'
 import { parseBaseline, parsePlanOverrides, planOf } from '../plans.ts'
-import { parseVersionLine, versionStateOf } from '../update-check.ts'
+import { parseVersionLine, REPO_URL, versionStateOf } from '../update-check.ts'
 import { relativeTime } from './usage-format.ts'
 import { explainRouteProblem, modelCountOf } from './route-explanation.ts'
 import { UsageCard } from './UsageCard.tsx'
@@ -459,15 +459,15 @@ export function OpenDesignSection({
       </Card>
 
       <div className={styles.footer}>
-        <a className={styles.link} href="https://github.com/EliteOtaku/dsh-opendesign-go" target="_blank" rel="noreferrer noopener">
+        <a className={styles.link} href={REPO_URL} target="_blank" rel="noreferrer noopener">
           GitHub 仓库 · 欢迎 Star ★
         </a>
         <span className={styles.footerSep}>|</span>
-        <a className={styles.link} href="https://github.com/EliteOtaku/dsh-opendesign-go#readme" target="_blank" rel="noreferrer noopener">
+        <a className={styles.link} href={`${REPO_URL}#readme`} target="_blank" rel="noreferrer noopener">
           文档
         </a>
         <span className={styles.footerSep}>|</span>
-        <a className={styles.link} href="https://github.com/EliteOtaku/dsh-opendesign-go/issues" target="_blank" rel="noreferrer noopener">
+        <a className={styles.link} href={`${REPO_URL}/issues`} target="_blank" rel="noreferrer noopener">
           反馈问题
         </a>
       </div>
