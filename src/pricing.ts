@@ -57,6 +57,10 @@ export const BASE_PRICES: readonly ModelPrice[] = [
   { model: 'glm-5.2', input: 1.4, output: 4.4, cacheRead: 0.26 },
   { model: 'glm-5.3-flash', input: 0.075, output: 0.25, cacheRead: 0.015 },
   { model: 'glm-5.3-flashx', input: 0.37, output: 1.25, cacheRead: 0.075 },
+  // glm-5.4, kimi-k3.2-flash(-eco), minimax-m4 and muse-ember-1.1 were read
+  // from the public price list on 2026-12-26, after PRICES_AS_OF; they are
+  // listed here so cost estimates do not fall back to generic rates.
+  { model: 'glm-5.4', input: 1.4, output: 4.4, cacheRead: 0.26 },
   { model: 'gpt-5.6-luna', input: 0.2, output: 1.2, cacheRead: 0.02, cacheWrite: 0.25 },
   { model: 'gpt-5.6-sol', input: 4, output: 20, cacheRead: 0.4, cacheWrite: 5 },
   { model: 'gpt-5.6-terra', input: 2, output: 12, cacheRead: 0.2, cacheWrite: 2.5 },
@@ -75,9 +79,13 @@ export const BASE_PRICES: readonly ModelPrice[] = [
   { model: 'kimi-k2.7-code', input: 0.95, output: 4, cacheRead: 0.19 },
   { model: 'kimi-k3', input: 3, output: 15, cacheRead: 0.3 },
   { model: 'kimi-k3.1-pro', input: 2, output: 10, cacheRead: 0.2 },
+  { model: 'kimi-k3.2-flash', input: 0.3, output: 1.2, cacheRead: 0.006 },
+  { model: 'kimi-k3.2-flash-eco', input: 0.3, output: 1.2, cacheRead: 0.006, cacheWrite: 0.3 },
   { model: 'mimo-v2.6-flash', input: 0.14, output: 0.28, cacheRead: 0.0028 },
   { model: 'mimo-v2.6-pro', input: 0.435, output: 0.87, cacheRead: 0.0036 },
   { model: 'minimax-m3.1-flash', input: 0.15, output: 0.6, cacheRead: 0.015 },
+  { model: 'minimax-m4', input: 0.8, output: 3.1, cacheRead: 0.05 },
+  { model: 'muse-ember-1.1', input: 0.1, output: 0.5, cacheRead: 0.004, cacheWrite: 0.125 },
   { model: 'muse-spark-1.3', input: 1.25, output: 4.25, cacheRead: 0.15 },
   { model: 'muse-wonder', input: 4, output: 20, cacheRead: 0.2 },
   { model: 'qwen3.7-max', input: 2.5, output: 7.5, cacheRead: 0.5, cacheWrite: 3.125 },

@@ -1,6 +1,6 @@
 # 模型与参数
 
-模型目录来自网关：启动时用当前账号的 API key 请求 `GET {baseURL}/models`，该端点**按账号额度等级返回**，插件照单展示。Go 拿到 16 个 Design Plan 模型，Plus / Pro / Max 拿到各自档位的额外模型。参数默认值在 `src/model-params.ts` 的 `MODEL_DEFAULTS`；未收录的 id 用 `GENERIC_DEFAULTS`，并在设置页标注「参数未收录」。
+模型目录来自网关：启动时用当前账号的 API key 请求 `GET {baseURL}/models`，该端点**按账号额度等级返回**，插件照单展示。Go 拿到 21 个 Design Plan 模型，Plus / Pro / Max 拿到各自档位的额外模型。参数默认值在 `src/model-params.ts` 的 `MODEL_DEFAULTS`；未收录的 id 用 `GENERIC_DEFAULTS`，并在设置页标注「参数未收录」。
 
 `src/catalog.ts` 的 `GO_DESIGN_PLAN_MODELS` 保留为兜底：拉取失败时（离线、网关故障、key 无效）用它顶上，页面不会空掉。它也是显示名的权威来源 —— 网关只返回 id，没有显示名。
 
@@ -19,10 +19,15 @@
 | GPT-6 Luna | `gpt-6-luna` | 1,050,000 | 128,000 | text, image |
 | GLM-5.3 Flash | `glm-5.3-flash` | 1,000,000 | 128,000 | text, image |
 | GLM-5.3 Flash-X | `glm-5.3-flashx` | 1,000,000 | 128,000 | text, image |
+| GLM-5.4 | `glm-5.4` | 1,000,000 | 128,000 | text, image |
 | Kimi K2.7 Code | `kimi-k2.7-code` | 262,144 | 262,144 | text, image |
+| Kimi K3.2 Flash | `kimi-k3.2-flash` | 1,000,000 | 1,048,576 | text, image |
+| Kimi K3.2 Flash Eco | `kimi-k3.2-flash-eco` | 1,000,000 | 1,048,576 | text, image |
 | MiMo V2.6 Flash | `mimo-v2.6-flash` | 1,000,000 | 128,000 | text, image |
 | MiMo V2.6 Pro | `mimo-v2.6-pro` | 1,000,000 | 128,000 | text, image |
 | MiniMax M3.1 Flash | `minimax-m3.1-flash` | 1,000,000 | 524,288 | text, image |
+| MiniMax M4 | `minimax-m4` | 1,000,000 | 262,144 | text, image |
+| Muse Ember 1.1 | `muse-ember-1.1` | 1,048,576 | 524,288 | text, image |
 | Hunyuan H4 Preview | `hy4-preview` | 1,000,000 | 64,000 | text |
 
 参数的取值依据（代码注释里保留了出处）：
@@ -47,6 +52,10 @@
 - **MiMo 两个型号**：1M 上下文、128K 输出。
 - **MiniMax M3.1 Flash**：上下文取自厂商文档（[文本生成](https://platform.minimax.io/docs/guides/text-generation)的 Supported Models 表写 1,000,000，网关 `context_limit` 也是 1000000）。**输出上限没有厂商数字**，由实测二分：524,288 返 200，524,289 被拒，故记 524,288。这个 ID 总是思考，`none` 每次都被 400 拒绝，与文档「requires adaptive thinking」一致。
 - **Hunyuan H4 Preview**：1M 上下文、64K 输出。
+- **GLM-5.4**：1M 上下文、128K 输出，输入「视频、图像、文本、文件」，思考默认开启、官方推荐 `reasoning_effort: "max"`。网关实测 `max_tokens` 到 128,000 返 200；紫/黄分割图答对。网关也接受 `none`–`max` 七档并拒绝 `ultra`，插件只开放厂商文档列出的等级。
+- **Kimi K3.2 Flash 与 K3.2 Flash Eco**：1M 上下文，`max_completion_tokens` 可设到 1,048,576（默认 131,072），原生图像 + 视频输入，思考常开、`low`–`max`。网关实测两者到 1,048,576 都返 200、`ultra` 也返 200（插件不开放 `ultra`），紫/黄分割图答对。`-eco` 是 OpenDesign 慢速档，厂商没有这个 ID，行为与 base 相同，故与 base 同参数。
+- **MiniMax M4**：1M 上下文、128K 默认输出、最大 256K，输入「文本、图像、视频」，思考自适应常开、`low`–`max`。网关实测 `max_tokens` 262,144 返 200、262,145 返 400——硬上限即 256K；`none`/`minimal` 网关也接受，但厂商文档的等级集合不含它们，插件按厂商集合开放。
+- **Muse Ember 1.1**：Meta 的模型。上下文 1,048,576、最大输出 524,288，接受图像输入，思考等级 `minimal`–`max`（默认 `max`）。网关实测 `none` 与 `ultra` 返 400、其余各档返 200；小预算下答复可能被思考吃空，`content` 为空而 `finish_reason` 为 `stop`。
 
 模态取自厂商文档，逐条注明出处；例外是 `deepseek-v4.1-flash-eco` 与 `minimax-m3.1-flash` 的输出上限，以及前者的模态——厂商没有 eco 这个 ID，该行依据实测：
 
@@ -57,9 +66,13 @@
 | Anthropic | Haiku 5.5 标准支持图像输入 |
 | OpenAI | GPT-6 Luna 标准支持图像输入 |
 | 智谱 | [GLM-5.3-Flash/FlashX 页](https://docs.bigmodel.cn/cn/guide/models/vlm/glm-5.3-flash)：原生多模态，输入模态为「视频、图像、文本、文件」 |
+| 智谱 GLM-5.4 | [GLM-5.4 页](https://docs.bigmodel.cn/cn/guide/models/glm-5.4)：输入「视频、图像、文本、文件」，1M 上下文、128K 输出 |
 | 月之暗面 | [Kimi K2.7 Code 页](https://platform.kimi.com/docs/guide/kimi-k2-7-code-quickstart)：支持「文本、图片与视频输入」 |
+| 月之暗面 K3.2 | [Kimi 模型总览](https://platform.kimi.ai/docs/api/models-overview)与 K3.2 快速开始：1M 上下文、原生图像 + 视频输入 |
 | 小米 | [MiMo 模型列表](https://mimo.mi.com/docs/zh-CN/quick-start/summary/model)：两个 V2.6 型号均标注「全模态理解」 |
 | MiniMax | [文本生成](https://platform.minimax.io/docs/guides/text-generation)页把 M3.1-Flash 列为多模态模型；实测左紫右黄的 96×96 双色图答「Purple and yellow-green.」。网关另声明 `video` 输入，但宿主的模态类型只有 `text` 与 `image`，这一项无法表达 |
+| MiniMax M4 | [文本模型矩阵](https://platform.minimax.io/docs/guides/text-models-matrix)：MiniMax-M4 输入 Text / Image / Video；实测紫/黄分割图答对 |
+| Meta | [Muse Ember 文档](https://dev.meta.ai/docs/muse-ember)：接受图像输入，最大输出 524,288；实测紫/黄分割图答对 |
 | 腾讯 | 混元把视觉能力放在独立的 `hunyuan-vision` 系列，H4 不在其中；网关对 H4 也返回 404 `No endpoints found that support image input` |
 
 「图片输入」一列取自 `src/model-params.ts` 的 `MODEL_DEFAULTS`。
@@ -77,7 +90,7 @@
 | 参数 | 范围 | 作用 |
 | --- | --- | --- |
 | 上下文窗口 | 1,000–10,000,000 | 驱动选择器里的上下文显示和截断提示 |
-| 输出上限（`max_tokens`） | 1–1,000,000 | 调用方没有显式给 `maxTokens` 时作为请求的 `max_tokens` |
+| 输出上限（`max_tokens`） | 1–1,048,576 | 调用方没有显式给 `maxTokens` 时作为请求的 `max_tokens` |
 
 行为约定：
 
@@ -116,6 +129,9 @@
 | claude-haiku-5.5、kimi-k2.7-code、mimo-v2.6-flash、mimo-v2.6-pro、hy4-preview、deepseek-v4.1-flash-eco | `none`、`minimal`、`low`、`medium`、`high`、`xhigh`、`max`（跳过 `ultra`） |
 | minimax-m3.1-flash | `minimal`、`low`、`medium`、`high`、`xhigh`、`max`（**没有 `none`**，也没有 `ultra`） |
 | glm-5.3-flash、glm-5.3-flashx | 仅 `low`、`high`、`max` |
+| glm-5.4 | `none`、`minimal`、`low`、`medium`、`high`、`xhigh`、`max`（网关拒 `ultra`；按厂商文档集合开放） |
+| kimi-k3.2-flash、kimi-k3.2-flash-eco、minimax-m4 | `low`、`medium`、`high`、`xhigh`、`max`（厂商文档列出的集合；网关对其中部分 ID 也容忍更低档，但不开放） |
+| muse-ember-1.1 | `minimal`、`low`、`medium`、`high`、`xhigh`、`max`（网关拒 `none` 与 `ultra`） |
 
 选到该模型不支持的值，网关会返回 400。因此插件按模型过滤列表，并把默认等级钳制在合法范围内。
 

@@ -8,7 +8,7 @@
 >
 > 原作者的 issue / PR 讨论都留在上游仓库里，感谢他们的厚爱。本分支的问题请提到[本仓库的 issue](https://github.com/wwxiaoniao/dsh-opendesign-go/issues)。
 
-在 DSH 里使用 OpenDesign 订阅的模型（Go 为 16 个，Plus / Pro / Max 更多）：推理走 OpenAI 风格的 `chat/completions` 或 `responses`，额度、用量和多账号都在设置页里。
+在 DSH 里使用 OpenDesign 订阅的模型（Go 为 21 个，Plus / Pro / Max 更多）：推理走 OpenAI 风格的 `chat/completions` 或 `responses`，额度、用量和多账号都在设置页里。
 
 ![OpenDesign Go 设置页：启用开关、输入框额度开关与账号列表](docs/images/setup.png)
 
@@ -27,7 +27,7 @@
 
 | 功能 | 说明 |
 | --- | --- |
-| 接入 Go 套餐 | 注册一个 `dsh-opendesign-go` provider，提供 Design Plan 的 16 个模型 |
+| 接入 Go 套餐 | 注册一个 `dsh-opendesign-go` provider，提供 Design Plan 的 21 个模型 |
 | 三条接口协议 | 同一网关的 `chat/completions`、`responses` 与 Anthropic `messages` 可切换，默认第一条；Responses 只返回被改写的思考摘要 |
 | 一键更新 | 设置页直接调插件的更新通道：主路径走 npm registry，另有「从 GitHub 装」作为兜底 |
 | 用量统计 | 记录每次经本插件发出的请求，按模型汇总输入/输出/缓存 token，并按各厂商公开单价估算成本 |
@@ -53,9 +53,9 @@
 | --- | --- | --- |
 | 宿主版本 | `0.2.0-rc.1`、`0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.2-alpha.2`、`0.3.0-rc.1` 五版全部通过 | `npm run test:hosts`，每版在临时目录装齐 13 个 peer，再查符号 / 类型 / 挂载三层 |
 | 网关上下文 | 真实窗口 1,048,576 token，未缩容 | 二分探测：喂 1,036,038 token 返 200，1,053,038 返 400 |
-| 图片输入 | 声明 `image` 的 12 个模型全部能收图并正确识别 | 逐模型发同一张纯色 PNG，直连与经中间件两条链路各跑一遍 |
+| 图片输入 | 声明 `image` 的 19 个模型全部能收图并正确识别 | 逐模型发同一张纯色 PNG，直连与经中间件两条链路各跑一遍 |
 | 三条协议 | `chat/completions`、`responses`、Anthropic `messages` 都能流式、带工具、带图；思考内容只有 Responses 是被改写的摘要 | 同一批 prompt 各跑一遍，逐事件比对形状与 `reasoning_tokens`；Anthropic 另验 `x-api-key`/`anthropic-version` 头与 `thinking` 开关 |
-| 参数表 | 16 个模型的窗口与输出上限逐条对应厂商文档；`deepseek-v4.1-flash-eco` 与 `minimax-m3.1-flash` 的输出上限无厂商文档，依据实测 | 出处逐条列在 [docs/models.md](docs/models.md) |
+| 参数表 | 21 个模型的窗口与输出上限逐条对应厂商文档；`deepseek-v4.1-flash-eco`、`minimax-m3.1-flash` 与 `kimi-k3.2-flash-eco` 的输出上限无厂商文档，依据实测 | 出处逐条列在 [docs/models.md](docs/models.md) |
 | 额度口径 | credits 与美元 10,000 : 1；5 小时 50,000、7 天 150,000 | 两个窗口独立折算互证，与 `vela` 输出一致；另用 DeepSeek 调用的 credit 增量五次复核，落在 10,067–11,880 |
 | 工具侧图片 | 图片改由紧随其后的 `user` 消息承载，直连与经中间件都到达模型 | 同一条工具结果在两种链路下逐模型比对 |
 | 输入框槽位 | 三版宿主都提供 `conversation.input.right`（list 型、session 作用域） | 逐版解包 `dsh-client-ui-conversation` 的 `slots.d.ts` 核对 |
@@ -86,7 +86,7 @@ CI 有五个作业：Windows 与 Ubuntu 各跑 Node 24 和 22.19，加一个独�
 - **输出预留**（0.1.9，0.1.25 修正）。报给宿主的是**公布的窗口**，输出预留单独用 `min(输出上限, 窗口/2)` 上报，宿主自己再按 `窗口 − 预留 − 65,536` 算压缩阈值。0.1.9 当时先把窗口扣成「输入预算」再上报，宿主又扣一次预留，1M + 384K 输出的模型压到 434,464 就触发；修正后是 550,464。设置页的「可用输入」仍按 `窗口 − min(输出上限, 窗口/4)` 标注，只用于显示，不再上送。真正发出的 `max_tokens` 按本次请求的实际输入钳制，输入占满时省略该字段。图片按每张 1,024 token 计——按 base64 长度算会高估三个数量级。工具声明也计入：本机真实工具集是 326 个声明、约 163K token，占窗口 15.6%。
 - **工具侧图片**（0.1.7 → 0.1.8）。先是让 `tool` 消息也走图片解析器，之后发现 `tool` 角色承载非文本部件缺乏共识——Chat Completions 规范没有约定它，各家重建实现各行其是。现在 `tool` 消息只发文本，图片提取到紧随其后的 `user` 消息，并由一句 `(Image content from the preceding tool result.)` 标明来源。
 - **配置写入**（0.1.7）。写入前先读该 entry 当前的值，相等就直接返回；短路放在重试循环内部，每次重写前重新读，`revision` 围栏语义不变。写入失败不再死重试 12 次，只有 `SETTINGS_CONFLICT` 值得重试一次。加上 5 分钟节流，实测写入量从约 1814 + 1440 次/天降到各 288 次/天。
-- **模态来源**（0.1.6）。删掉 `catalog.ts` 里那份会分叉的模态字段，会话选择器、参数解析、请求门控统一读 `MODEL_DEFAULTS`。测试强制把 16 个模型分进「支持图片」与「仅文本」两组，并要求并集等于全集，漏写一个就失败。
+- **模态来源**（0.1.6）。删掉 `catalog.ts` 里那份会分叉的模态字段，会话选择器、参数解析、请求门控统一读 `MODEL_DEFAULTS`。测试强制把 21 个模型分进「支持图片」与「仅文本」两组，并要求并集等于全集，漏写一个就失败。
 - **帧解压**（0.1.5）。改为按帧边界切片，一片一帧，与运行时是否连帧无关。本机的 zstd 不连帧、无法复现，所以把解码器做成可注入参数，测试用一个「会连帧」的模拟解码器验证。
 
 ## 示意图
@@ -252,7 +252,7 @@ dsh plugin --profile web add dsh-opendesign-go@latest
 
 ## 模型
 
-模型列表来自网关的 `GET {baseURL}/models`，该端点按账号额度等级返回：Go 拿到 16 个 Design Plan 模型，Plus / Pro / Max 拿到各自档位的额外模型。默认参数取自各厂商文档，可在设置页逐项覆盖；插件未收录的新模型使用通用默认值并标注「参数未收录」。
+模型列表来自网关的 `GET {baseURL}/models`，该端点按账号额度等级返回：Go 拿到 21 个 Design Plan 模型，Plus / Pro / Max 拿到各自档位的额外模型。默认参数取自各厂商文档，可在设置页逐项覆盖；插件未收录的新模型使用通用默认值并标注「参数未收录」。
 
 | 模型 | ID | 上下文 | 输出上限 | 图片输入 |
 | --- | --- | --- | --- | --- |
@@ -267,10 +267,15 @@ dsh plugin --profile web add dsh-opendesign-go@latest
 | GPT-6 Luna | `gpt-6-luna` | 1,050,000 | 128,000 | 支持 |
 | GLM-5.3 Flash | `glm-5.3-flash` | 1,000,000 | 128,000 | 支持 |
 | GLM-5.3 Flash-X | `glm-5.3-flashx` | 1,000,000 | 128,000 | 支持 |
+| GLM-5.4 | `glm-5.4` | 1,000,000 | 128,000 | 支持 |
 | Kimi K2.7 Code | `kimi-k2.7-code` | 262,144 | 262,144 | 支持 |
+| Kimi K3.2 Flash | `kimi-k3.2-flash` | 1,000,000 | 1,048,576 | 支持 |
+| Kimi K3.2 Flash Eco | `kimi-k3.2-flash-eco` | 1,000,000 | 1,048,576 | 支持 |
 | MiMo V2.6 Flash | `mimo-v2.6-flash` | 1,000,000 | 128,000 | 支持 |
 | MiMo V2.6 Pro | `mimo-v2.6-pro` | 1,000,000 | 128,000 | 支持 |
 | MiniMax M3.1 Flash | `minimax-m3.1-flash` | 1,000,000 | 524,288 | 支持 |
+| MiniMax M4 | `minimax-m4` | 1,000,000 | 262,144 | 支持 |
+| Muse Ember 1.1 | `muse-ember-1.1` | 1,048,576 | 524,288 | 支持 |
 | Hunyuan H4 Preview | `hy4-preview` | 1,000,000 | 64,000 | — |
 
 说明：
@@ -279,7 +284,8 @@ dsh plugin --profile web add dsh-opendesign-go@latest
 - `deepseek-v4.1-flash-eco` 是 OpenDesign 侧的**慢速档**，同一个模型的低速线路，DeepSeek 厂商文档里没有这个 ID。参数沿用 V4.1-Flash（窗口与输出上限均为实测确认），思考等级**少一档 `ultra`**：它保留 `max` 却拒绝 `ultra`，五轮实测每次都返回 400。它按同一个价格计费（输入 0.3 / 输出 1.2 / 缓存读 0.006 USD per 1M token），但在订阅额度里按 0.27× 扣减，而 V4.1-Flash 是 0.5×——「便宜」体现在额度倍率上，不在单价上。官方建议用于批处理。
 - `deepseek-v4.1-flash-1214` 与 `deepseek-v4.1-flash-eco-1214` 是 DeepSeek 2026-12-14 发布的 V4.1-Flash-1214 快照，0.1.26 补入。参数与各自非 1214 版本相同（1M 上下文 / 384K 输出 / 支持图片），价目逐项相同；网关对两者的元数据不可信（`context_length` 与 `max_completion_tokens` 被低报，`-eco-1214` 少报 `image` 模态），实测 `max_tokens: 384000` 返 200、双色图识别正确。两者都不接受 `ultra`（各 5/5 轮返回 400），可选档位是 `none` 到 `max`。详见 [docs/models.md](docs/models.md)。
 - `minimax-m3.1-flash` 的思考等级集合**两端都被砍掉**：它不接受 `none`（厂商文档说这个 ID「requires adaptive thinking」，实测三发三中 400），也不接受 `ultra`，可选的是 `minimal` 到 `max`。它的 524,288 输出上限没有厂商数字，由实测定界——524,288 返 200，524,289 被拒。网关另外声明了 `video` 输入，但宿主的模态类型只支持 `text` 与 `image`，这一项在插件里没有对应位置。
-- 覆盖值的允许范围：上下文窗口 1,000–10,000,000，输出上限 1–1,000,000。越界会被拒绝并提示，不会静默截断。
+- `glm-5.4`、`kimi-k3.2-flash`、`kimi-k3.2-flash-eco`、`minimax-m4`、`muse-ember-1.1` 是 0.1.28 补入的五个新模型。参数取自厂商文档（GLM-5.4：1M / 128K；Kimi K3.2 Flash 与 Eco：1M 上下文、输出可设到 1,048,576；MiniMax M4：1M / 256K；Muse Ember 1.1：1,048,576 / 524,288），五个 ID 的图片识别、接受的最大 `max_tokens` 与思考等级均经网关实测；`kimi-k3.2-flash-eco` 是 OpenDesign 侧的慢速档，网关行为与 base 相同，沿用同一行参数。价目同样补入 `src/pricing.ts`。
+- 覆盖值的允许范围：上下文窗口 1,000–10,000,000，输出上限 1–1,048,576。越界会被拒绝并提示，不会静默截断。
 - 请求没有显式给出 `maxTokens` 时，插件用上表的输出上限作为 `max_tokens`，**再按本次请求的实际输入钳制**——网关要求 `输入 + max_tokens ≤ 窗口`，不钳制就会在长对话里被拒。
 - 设置页的模型行会同时显示「可用输入」，即 `窗口 − max(输出上限, 窗口/4)`。改 `max_tokens` 时能立刻看到自己拿多少输入去换了多少输出。
 - 思考等级按模型给出，取自网关对每个模型实际接受的集合，见 [docs/models.md](docs/models.md)。**八个可选值不等于八种强度**：按 DeepSeek 官方映射表，`minimal`/`low`、`medium`/`high`/`xhigh`、`max`/`ultra` 各折叠到同一档，网关上实测的 `reasoning_tokens` 也正好分成这三组。插件保留全部八个合法值，是因为缩表会让默认档 `medium` 被钳到 `low`，静默降低默认思考强度。

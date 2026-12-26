@@ -55,10 +55,15 @@ export const GO_DESIGN_PLAN_MODELS: readonly CatalogModel[] = [
   { id: 'gpt-6-luna', name: 'GPT-6 Luna' },
   { id: 'glm-5.3-flash', name: 'GLM-5.3 Flash' },
   { id: 'glm-5.3-flashx', name: 'GLM-5.3 Flash-X' },
+  { id: 'glm-5.4', name: 'GLM-5.4' },
   { id: 'kimi-k2.7-code', name: 'Kimi K2.7 Code' },
+  { id: 'kimi-k3.2-flash', name: 'Kimi K3.2 Flash' },
+  { id: 'kimi-k3.2-flash-eco', name: 'Kimi K3.2 Flash Eco' },
   { id: 'mimo-v2.6-flash', name: 'MiMo V2.6 Flash' },
   { id: 'mimo-v2.6-pro', name: 'MiMo V2.6 Pro' },
   { id: 'minimax-m3.1-flash', name: 'MiniMax M3.1 Flash' },
+  { id: 'minimax-m4', name: 'MiniMax M4' },
+  { id: 'muse-ember-1.1', name: 'Muse Ember 1.1' },
   { id: 'hy4-preview', name: 'Hunyuan H4 Preview' },
 ]
 

@@ -138,8 +138,15 @@ describe('gateway model defaults', () => {
       // 视频、图像、文本、文件 input.
       'glm-5.3-flash',
       'glm-5.3-flashx',
+      // docs.bigmodel.cn GLM-5.4: 视频、图像、文本、文件 input; the gateway
+      // also accepts `image` for it, and a split PNG came back right.
+      'glm-5.4',
       // platform.kimi.com: K2.7 Code takes 文本、图片与视频.
       'kimi-k2.7-code',
+      // platform.kimi.ai K3 quickstart: native image + video input. Both the
+      // standard and `-eco` ids described a purple/yellow split PNG correctly.
+      'kimi-k3.2-flash',
+      'kimi-k3.2-flash-eco',
       // mimo.mi.com model list marks both V2.6 models as 全模态理解.
       'mimo-v2.6-flash',
       'mimo-v2.6-pro',
@@ -147,6 +154,10 @@ describe('gateway model defaults', () => {
       // came back "Purple and yellow-green." The gateway also advertises video
       // input, which this table cannot express: `ModelModality` is text | image.
       'minimax-m3.1-flash',
+      // platform.minimax.io matrix: MiniMax-M4 takes Text / Image / Video.
+      'minimax-m4',
+      // dev.meta.ai Muse Ember docs accept images; split PNG described right.
+      'muse-ember-1.1',
     ]
     const textOnly = [
       // Same DeepSeek pricing table: 图像理解 不支持 for V4-Pro.

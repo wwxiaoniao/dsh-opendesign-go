@@ -2,6 +2,25 @@
 
 版本号与 GitHub 的 `vX.Y.Z` 标签一一对应。安装方式见 [README](README.md)。
 
+## 0.1.28
+
+把网关 2026-12-26 新上、Go 套餐可用的五个模型补进内置目录：`glm-5.4`、`kimi-k3.2-flash`、`kimi-k3.2-flash-eco`、`minimax-m4`、`muse-ember-1.1`。此前它们能经网关调用，但插件只按 `GENERIC_DEFAULTS` 处理：参数不对、图片不可用、价格按通用价目估算。
+
+### 改法
+
+1. `src/catalog.ts`：`GO_DESIGN_PLAN_MODELS` 从 16 个增到 21 个，显示名 `GLM-5.4`、`Kimi K3.2 Flash`、`Kimi K3.2 Flash Eco`、`MiniMax M4`、`Muse Ember 1.1`。
+2. `src/model-params.ts`：五个 id 各补一行 `MODEL_DEFAULTS`，另把覆盖值上限 `MAX_MAX_TOKENS` 从 1,000,000 提到 1,048,576，否则 Kimi 两行的默认输出上限高于可覆盖上限。
+3. `src/pricing.ts`：五行公开价目（2026-12-26 读取）：GLM-5.4 输入 1.4 / 输出 4.4 / 缓存读 0.26；Kimi K3.2 Flash 与 Eco 0.3 / 1.2 / 0.006（Eco 另记缓存写 0.3）；MiniMax M4 0.8 / 3.1 / 0.05；Muse Ember 1.1 0.1 / 0.5 / 0.004（缓存写 0.125）。
+
+### 参数与实测
+
+网关 `/models` 的 `max_completion_tokens` 一律广播 32,000，`max_tokens` 实测才见真章：五者发 384,000 均返 200；Kimi 两行到 1,048,576 都接受；Muse Ember 1.1 到 1,048,576 也接受，但按厂商文档记 524,288；MiniMax M4 在 262,144 通过、262,145 被拒（256K 硬边）。上下文取厂商文档：GLM-5.4 1M、Kimi 两行 1M、MiniMax M4 1M、Muse Ember 1.1 1,048,576。五个 ID 的网关元数据都把输入模态报成纯文本，紫/黄分割图实测全部答对，故均声明 `text, image`。思考等级按厂商文档集合开放：GLM-5.4 `none`–`max`（网关拒 `ultra`）；Kimi 两行与 MiniMax M4 `low`–`max`；Muse Ember 1.1 `minimal`–`max`（网关拒 `none`、`ultra`）。`-eco` 无厂商文档，行为与 base 相同，沿用同参数。
+
+### 测试
+
+- `tests/model-params.spec.ts`：图片模态分组补入五个新 id。
+- 全链路 `typecheck`、客户端 `tsc`、`vitest`、`check:dist`、`verify:load` 全绿。
+
 ## 0.1.27
 
 把插件指向自己的维护分支 `wwxiaoniao/dsh-opendesign-go`，不再指向上游 `EliteOtaku/dsh-opendesign-go`。

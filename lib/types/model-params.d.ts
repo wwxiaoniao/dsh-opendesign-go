@@ -71,7 +71,7 @@ export declare const GENERIC_DEFAULTS: ModelParams;
 export declare const MIN_CONTEXT_WINDOW = 1000;
 export declare const MAX_CONTEXT_WINDOW = 10000000;
 export declare const MIN_MAX_TOKENS = 1;
-export declare const MAX_MAX_TOKENS = 1000000;
+export declare const MAX_MAX_TOKENS = 1048576;
 /**
  * Read the override table from its serialized config field.
  *

@@ -141,6 +141,12 @@ export const MODEL_DEFAULTS: Readonly<Record<string, ModelParams>> = {
   // docs.z.ai/guides/vlm/glm-5.3-flash both state 1M context, 128K max output.
   'glm-5.3-flash': { contextWindow: 1_000_000, maxTokens: 128_000, inputModalities: ['text', 'image'], reasoningEfforts: ['low','high','max'] },
   'glm-5.3-flashx': { contextWindow: 1_000_000, maxTokens: 128_000, inputModalities: ['text', 'image'], reasoningEfforts: ['low','high','max'] },
+  // docs.bigmodel.cn/cn/guide/models/glm-5.4 (read 2026-12-26): 1M context,
+  // 128K max output, accepts text / image / video / file input, and recommends
+  // `reasoning_effort: "max"` with thinking always on. The gateway (amr-link)
+  // accepts every effort from `none` through `max` and rejects `ultra` with
+  // 400 upstream_error. A purple/yellow split image was described correctly.
+  'glm-5.4': { contextWindow: 1_000_000, maxTokens: 128_000, inputModalities: ['text', 'image'], reasoningEfforts: ['none','minimal','low','medium','high','xhigh','max'] },
   // OpenAI: 1,050,000 total context, 922,000 max input, 128,000 max output.
   // The three figures are consistent — 922000 + 128000 = 1050000 — which is the
   // same shape as Hy4 Preview's 960000 + 64000. Note that a 1.5M-token prompt
@@ -152,6 +158,17 @@ export const MODEL_DEFAULTS: Readonly<Record<string, ModelParams>> = {
   // platform.kimi.com/docs/guide/kimi-k2-7-code-quickstart: 256K context, and
   // the endpoint reports "Range of max_tokens should be [1, 262144]".
   'kimi-k2.7-code': { contextWindow: 262_144, maxTokens: 262_144, inputModalities: ['text', 'image'], reasoningEfforts: ['none','minimal','low','medium','high','xhigh','max'] },
+  // platform.kimi.ai/docs/api/models-overview and the K3.2 quickstart (read
+  // 2026-12-26): 1M context, `max_completion_tokens` may be set up to
+  // 1,048,576 (the default is 131,072), native image + video input, thinking
+  // always on with reasoning_effort low/medium/high/xhigh/max (default max).
+  // The gateway accepts the full ladder up to 1,048,576 output tokens; a
+  // purple/yellow split image was described correctly. `-eco` is the slower
+  // OpenDesign tier of the same model: the gateway behaves identically on it
+  // (every effort accepted, 1,048,576 output tokens accepted), so it inherits
+  // the same row.
+  'kimi-k3.2-flash': { contextWindow: 1_000_000, maxTokens: 1_048_576, inputModalities: ['text', 'image'], reasoningEfforts: ['low','medium','high','xhigh','max'] },
+  'kimi-k3.2-flash-eco': { contextWindow: 1_000_000, maxTokens: 1_048_576, inputModalities: ['text', 'image'], reasoningEfforts: ['low','medium','high','xhigh','max'] },
   // mimo.mi.com/docs/zh-CN/quick-start/summary/model: 1M context, 128K output.
   'mimo-v2.6-flash': { contextWindow: 1_000_000, maxTokens: 128_000, inputModalities: ['text', 'image'], reasoningEfforts: ['none','minimal','low','medium','high','xhigh','max'] },
   'mimo-v2.6-pro': { contextWindow: 1_000_000, maxTokens: 128_000, inputModalities: ['text', 'image'], reasoningEfforts: ['none','minimal','low','medium','high','xhigh','max'] },
@@ -162,6 +179,19 @@ export const MODEL_DEFAULTS: Readonly<Record<string, ModelParams>> = {
   // still reaching `max`; `ultra` is rejected the same way. The 524,288 output
   // ceiling is measured, not documented: 524,288 is accepted and 524,289 is not.
   'minimax-m3.1-flash': { contextWindow: 1_000_000, maxTokens: 524_288, inputModalities: ['text', 'image'], reasoningEfforts: ['minimal','low','medium','high','xhigh','max'] },
+  // platform.minimax.io/docs/guides/text-models-matrix (read 2026-12-26):
+  // MiniMax-M4 takes text / image / video, 1M context, 128K default output
+  // and 256K maximum output, thinking adaptive and on by default, effort
+  // low/medium/high/xhigh/max. The gateway answers 200 on every effort from
+  // `none` up and rejects `max_tokens` 262,145 with 400 — 256K is a hard
+  // ceiling. Only documented efforts are offered, as for the other vendors.
+  'minimax-m4': { contextWindow: 1_000_000, maxTokens: 262_144, inputModalities: ['text', 'image'], reasoningEfforts: ['low','medium','high','xhigh','max'] },
+  // Meta dev.meta.ai/docs/muse-ember (read 2026-12-26): 1,048,576 context,
+  // 524,288 max output, accepts images, reasoning_effort
+  // minimal/low/medium/high/xhigh/max with default max; `none` and `ultra`
+  // are rejected with 400. The gateway matches that ladder exactly and a
+  // purple/yellow split image was described correctly.
+  'muse-ember-1.1': { contextWindow: 1_048_576, maxTokens: 524_288, inputModalities: ['text', 'image'], reasoningEfforts: ['minimal','low','medium','high','xhigh','max'] },
 }
 
 /**
@@ -189,7 +219,10 @@ export const GENERIC_DEFAULTS: ModelParams = Object.freeze({
 export const MIN_CONTEXT_WINDOW = 1_000
 export const MAX_CONTEXT_WINDOW = 10_000_000
 export const MIN_MAX_TOKENS = 1
-export const MAX_MAX_TOKENS = 1_000_000
+// 1,048,576 rather than 1,000,000: kimi-k3.2-flash(-eco) declare that ceiling
+// as their default maxTokens, and an override ceiling below a default would
+// make the value uneditable downward only.
+export const MAX_MAX_TOKENS = 1_048_576
 
 /**
  * Read the override table from its serialized config field.
